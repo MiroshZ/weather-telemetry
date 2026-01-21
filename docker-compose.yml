@@ -16,5 +16,19 @@ services:
       timeout: 5s
       retries: 10
 
+  generator:
+    build: ./generator
+    environment:
+      DB_HOST: events-db
+      DB_PORT: 5432
+      DB_NAME: weather
+      DB_USER: weather
+      DB_PASSWORD: weather
+      INSERT_DELAY: 1.0
+      STATION_ID: 101
+    depends_on:
+      events-db:
+        condition: service_healthy
+
 volumes:
   events-data:
