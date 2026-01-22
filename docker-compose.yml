@@ -97,6 +97,24 @@ services:
       REDASH_COOKIE_SECRET: supersecret
       REDASH_SECRET_KEY: supersecret
 
+  jupyter:
+    build: ./jupyter
+    environment:
+      JUPYTER_ENABLE_LAB: "yes"
+      JUPYTER_TOKEN: weather
+      DB_HOST: events-db
+      DB_PORT: 5432
+      DB_NAME: weather
+      DB_USER: weather
+      DB_PASSWORD: weather
+    volumes:
+      - ./notebooks:/home/jovyan/work
+    ports:
+      - "8888:8888"
+    depends_on:
+      events-db:
+        condition: service_healthy
+
 volumes:
   events-data:
   redash-data:
