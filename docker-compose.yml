@@ -30,5 +30,73 @@ services:
       events-db:
         condition: service_healthy
 
+  redash-redis:
+    image: redis:6
+
+  redash-postgres:
+    image: postgres:14
+    environment:
+      POSTGRES_DB: redash
+      POSTGRES_USER: redash
+      POSTGRES_PASSWORD: redash
+    volumes:
+      - redash-data:/var/lib/postgresql/data
+
+  redash-migrate:
+    image: redash/redash:10.1.0.b50633
+    platform: linux/amd64
+    command: create_db
+    depends_on:
+      - redash-postgres
+      - redash-redis
+    environment:
+      REDASH_DATABASE_URL: postgresql://redash:redash@redash-postgres:5432/redash
+      REDASH_REDIS_URL: redis://redash-redis:6379/0
+      REDASH_COOKIE_SECRET: supersecret
+      REDASH_SECRET_KEY: supersecret
+    restart: on-failure
+
+  redash-server:
+    image: redash/redash:10.1.0.b50633
+    platform: linux/amd64
+    command: server
+    depends_on:
+      - redash-postgres
+      - redash-redis
+      - redash-migrate
+    ports:
+      - "5001:5000"
+    environment:
+      REDASH_DATABASE_URL: postgresql://redash:redash@redash-postgres:5432/redash
+      REDASH_REDIS_URL: redis://redash-redis:6379/0
+      REDASH_COOKIE_SECRET: supersecret
+      REDASH_SECRET_KEY: supersecret
+
+  redash-worker:
+    image: redash/redash:10.1.0.b50633
+    platform: linux/amd64
+    command: worker
+    depends_on:
+      - redash-server
+    environment:
+      REDASH_DATABASE_URL: postgresql://redash:redash@redash-postgres:5432/redash
+      REDASH_REDIS_URL: redis://redash-redis:6379/0
+      REDASH_COOKIE_SECRET: supersecret
+      REDASH_SECRET_KEY: supersecret
+      QUEUES: queries,scheduled_queries,celery
+
+  redash-scheduler:
+    image: redash/redash:10.1.0.b50633
+    platform: linux/amd64
+    command: scheduler
+    depends_on:
+      - redash-server
+    environment:
+      REDASH_DATABASE_URL: postgresql://redash:redash@redash-postgres:5432/redash
+      REDASH_REDIS_URL: redis://redash-redis:6379/0
+      REDASH_COOKIE_SECRET: supersecret
+      REDASH_SECRET_KEY: supersecret
+
 volumes:
   events-data:
+  redash-data:
